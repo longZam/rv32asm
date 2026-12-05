@@ -136,6 +136,19 @@ static void verify_error_creates_no_bin(void)
     assert(err_buf[0] != '\0');
     assert(!file_exists(bad_bin));
 
+    // Verify stale pre-existing .bin file is removed on assembly error.
+    FILE* stale_fp = fopen(bad_bin, "wb");
+    assert(stale_fp != NULL);
+    const char stale_data[] = "STALE_DATA_SHOULD_BE_REMOVED";
+    assert(fwrite(stale_data, 1, sizeof(stale_data), stale_fp) == sizeof(stale_data));
+    fclose(stale_fp);
+    assert(file_exists(bad_bin));
+
+    memset(err_buf, 0, sizeof(err_buf));
+    ok = rv32_assemble_file(bad_src, bad_bin, NULL, err_buf, sizeof(err_buf));
+    assert(!ok);
+    assert(!file_exists(bad_bin));
+
     remove(bad_src);
     remove(bad_bin);
 }

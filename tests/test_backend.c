@@ -180,9 +180,13 @@ static void test_pseudoinstructions(void)
     // `li` 3 cases: small addi (4B), upper-only lui (4B), full lui+addi (8B)
     assert_single_word("li a0, -2048\n", rv32_encode_i(0x13, 10, 0, 0, -2048));
     assert_single_word("li a0, 2047\n", rv32_encode_i(0x13, 10, 0, 0, 2047));
+    assert_single_word("li a0, -1\n", rv32_encode_i(0x13, 10, 0, 0, -1));
+    assert_single_word("li a0, 0xFFFFF800\n", rv32_encode_i(0x13, 10, 0, 0, -2048));
     assert_single_word("li sp, 0x04000000\n", rv32_encode_u(0x37, 2, 0x04000U));
     assert_single_word("li t0, 0xFF202000\n", rv32_encode_u(0x37, 5, 0xFF202U));
     assert_single_word("li t0, 0x8000\n", rv32_encode_u(0x37, 5, 0x00008U));
+    assert_single_word("li a0, 0x80000000\n", rv32_encode_u(0x37, 10, 0x80000U));
+    assert_single_word("li a1, 0x12345000\n", rv32_encode_u(0x37, 11, 0x12345U));
 
     {
         uint8_t* buf = NULL;
@@ -202,6 +206,13 @@ static void test_pseudoinstructions(void)
         assert(read_le32(buf + 4) == rv32_encode_i(0x13, 5, 0, 5, -2048));
         free(buf);
     }
+
+    // `jalr` shorthand and format combinations
+    assert_single_word("jalr t0\n", rv32_encode_i(0x67, 1, 0, 5, 0));
+    assert_single_word("jalr x0, t0\n", rv32_encode_i(0x67, 0, 0, 5, 0));
+    assert_single_word("jalr a0, t1\n", rv32_encode_i(0x67, 10, 0, 6, 0));
+    assert_single_word("jalr ra, 12(sp)\n", rv32_encode_i(0x67, 1, 0, 2, 12));
+    assert_single_word("jalr a0, a1, -4\n", rv32_encode_i(0x67, 10, 0, 11, -4));
 }
 
 static void test_layout_and_la_relaxation(void)

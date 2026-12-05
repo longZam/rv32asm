@@ -576,6 +576,26 @@ static bool rv32_parse_instruction(const char* mnem_lower, const char* rest, Sec
     return true;
 }
 
+static bool is_reserved_directive_name(const char* name)
+{
+    if (name == NULL)
+    {
+        return false;
+    }
+    static const char* const kReservedDirectives[] = {
+        ".text", ".data", ".bss", ".globl", ".global",
+        ".equ", ".byte", ".half", ".word", ".ascii",
+        ".asciz", ".space", ".align"};
+    for (size_t i = 0; i < sizeof(kReservedDirectives) / sizeof(kReservedDirectives[0]); ++i)
+    {
+        if (strcasecmp(name, kReservedDirectives[i]) == 0)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool rv32_parse_line(const char* raw_line, size_t raw_len, int line_num, SectionKind* cur_section, AsmProgram* prog)
 {
     size_t code_len = rv32_strip_comment_len(raw_line, raw_len);
@@ -630,6 +650,13 @@ static bool rv32_parse_line(const char* raw_line, size_t raw_len, int line_num, 
         {
             free(trimmed_line);
             rv32_program_set_error(prog, line_num, "out of memory copying label");
+            return false;
+        }
+        if (is_reserved_directive_name(label_name))
+        {
+            rv32_program_set_error(prog, line_num, "reserved directive name '%s' cannot be used as a label", label_name);
+            free(label_name);
+            free(trimmed_line);
             return false;
         }
         Symbol* existing = rv32_symtab_find(&prog->symtab, label_name);

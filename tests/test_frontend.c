@@ -132,13 +132,22 @@ static void test_expr_eval(void)
     assert(rv32_eval_expr("'\\r'", &st, 1, &val, err, sizeof(err)) && val == '\r');
     assert(rv32_eval_expr("'\\n'", &st, 1, &val, err, sizeof(err)) && val == '\n');
     assert(rv32_eval_expr("'\\0'", &st, 1, &val, err, sizeof(err)) && val == 0);
+    assert(rv32_eval_expr("'\\b'", &st, 1, &val, err, sizeof(err)) && val == '\b');
+    assert(rv32_eval_expr("'\\t'", &st, 1, &val, err, sizeof(err)) && val == '\t');
+    assert(rv32_eval_expr("'\\x41'", &st, 1, &val, err, sizeof(err)) && val == 0x41);
     assert(rv32_eval_expr("'\\\\'", &st, 1, &val, err, sizeof(err)) && val == '\\');
     assert(rv32_eval_expr("'\\''", &st, 1, &val, err, sizeof(err)) && val == '\'');
     assert(rv32_eval_expr("~0", &st, 1, &val, err, sizeof(err)) && val == -1);
+    assert(rv32_eval_expr("~-1", &st, 1, &val, err, sizeof(err)) && val == 0);
+    assert(rv32_eval_expr("--5", &st, 1, &val, err, sizeof(err)) && val == 5);
+    assert(rv32_eval_expr("+-3", &st, 1, &val, err, sizeof(err)) && val == -3);
+    assert(rv32_eval_expr("(-16) >> 2", &st, 1, &val, err, sizeof(err)) && val == -4);
+    assert(rv32_eval_expr("(-9223372036854775807 - 1) % -1", &st, 1, &val, err, sizeof(err)) && val == 0);
     assert(rv32_eval_expr("(0xF0 & 0x3C) ^ 0x0F | 0x100", &st, 1, &val, err, sizeof(err)) && val == ((0x30 ^ 0x0F) | 0x100));
     assert(rv32_eval_expr("100 % 7 + (64 >> 2)", &st, 1, &val, err, sizeof(err)) && val == 18);
 
     // Invalid expressions
+    assert(!rv32_eval_expr("(-9223372036854775807 - 1) / -1", &st, 1, &val, err, sizeof(err)));
     assert(!rv32_eval_expr("UNKNOWN_SYM + 1", &st, 1, &val, err, sizeof(err)));
     assert(!rv32_eval_expr("10 / 0", &st, 1, &val, err, sizeof(err)));
     assert(!rv32_eval_expr("10 % 0", &st, 1, &val, err, sizeof(err)));
@@ -148,8 +157,13 @@ static void test_expr_eval(void)
     assert(!rv32_eval_expr("1 2", &st, 1, &val, err, sizeof(err)));
     assert(!rv32_eval_expr("0x", &st, 1, &val, err, sizeof(err)));
     assert(!rv32_eval_expr("0b12", &st, 1, &val, err, sizeof(err)));
+    assert(!rv32_eval_expr("123abc", &st, 1, &val, err, sizeof(err)));
+    assert(!rv32_eval_expr("0x12G", &st, 1, &val, err, sizeof(err)));
+    assert(!rv32_eval_expr("1 + * 2", &st, 1, &val, err, sizeof(err)));
     assert(!rv32_eval_expr("''", &st, 1, &val, err, sizeof(err)));
     assert(!rv32_eval_expr("'ab'", &st, 1, &val, err, sizeof(err)));
+    assert(!rv32_eval_expr("'\\", &st, 1, &val, err, sizeof(err)));
+    assert(!rv32_eval_expr("'\\x", &st, 1, &val, err, sizeof(err)));
 
     rv32_symtab_free(&st);
 }
@@ -215,6 +229,41 @@ static void test_parser_valid(void)
     assert(found_msg);
 
     rv32_program_free(&prog);
+
+    // Valid memory operand expressions and jalr forms
+    const char* valid_mem_src =
+        ".text\n"
+        "  lw t0, (1+2)(sp)\n"
+        "  lw t0, ((1+2)*4)(t1)\n"
+        "  lw t0, -(4)(sp)\n"
+        "  lw t0, 4 ( sp )\n"
+        "  lw t0, ( sp )\n"
+        "  addi a0, a1, (1+2)\n"
+        "  addi a0, a1, -(1+2)\n"
+        "  jalr ra, 0(sp)\n"
+        "  jalr ra, sp\n"
+        "  jalr sp\n"
+        "  li t0, '\\''\n"
+        "  li t0, '\\\\'\n"
+        ".data\n"
+        "  .ascii \"a\", \"b\"\n"
+        "  .asciz \"a\", \"b\"\n"
+        ".text\n"
+        ".L0:\n"
+        "  nop\n";
+    AsmProgram valid_mem_prog;
+    rv32_program_init(&valid_mem_prog);
+    assert(rv32_parse_source(valid_mem_src, &valid_mem_prog));
+    assert(!valid_mem_prog.has_error);
+    rv32_program_free(&valid_mem_prog);
+
+    // CRLF line endings parsing
+    const char* crlf_src = ".text\r\n.globl _start\r\n_start:\r\n  nop\r\n";
+    AsmProgram crlf_prog;
+    rv32_program_init(&crlf_prog);
+    assert(rv32_parse_source(crlf_src, &crlf_prog));
+    assert(!crlf_prog.has_error);
+    rv32_program_free(&crlf_prog);
 }
 
 static void assert_parse_fails(const char* src)
@@ -224,6 +273,41 @@ static void assert_parse_fails(const char* src)
     bool ok = rv32_parse_source(src, &prog);
     assert(!ok && prog.has_error);
     rv32_program_free(&prog);
+
+    // Valid memory operand expressions and jalr forms
+    const char* valid_mem_src =
+        ".text\n"
+        "  lw t0, (1+2)(sp)\n"
+        "  lw t0, ((1+2)*4)(t1)\n"
+        "  lw t0, -(4)(sp)\n"
+        "  lw t0, 4 ( sp )\n"
+        "  lw t0, ( sp )\n"
+        "  addi a0, a1, (1+2)\n"
+        "  addi a0, a1, -(1+2)\n"
+        "  jalr ra, 0(sp)\n"
+        "  jalr ra, sp\n"
+        "  jalr sp\n"
+        "  li t0, '\\''\n"
+        "  li t0, '\\\\'\n"
+        ".data\n"
+        "  .ascii \"a\", \"b\"\n"
+        "  .asciz \"a\", \"b\"\n"
+        ".text\n"
+        ".L0:\n"
+        "  nop\n";
+    AsmProgram valid_mem_prog;
+    rv32_program_init(&valid_mem_prog);
+    assert(rv32_parse_source(valid_mem_src, &valid_mem_prog));
+    assert(!valid_mem_prog.has_error);
+    rv32_program_free(&valid_mem_prog);
+
+    // CRLF line endings parsing
+    const char* crlf_src = ".text\r\n.globl _start\r\n_start:\r\n  nop\r\n";
+    AsmProgram crlf_prog;
+    rv32_program_init(&crlf_prog);
+    assert(rv32_parse_source(crlf_src, &crlf_prog));
+    assert(!crlf_prog.has_error);
+    rv32_program_free(&crlf_prog);
 }
 
 static void test_parser_errors(void)
@@ -247,6 +331,34 @@ static void test_parser_errors(void)
     // Invalid memory operand & base register
     assert_parse_fails("lw t0, 0(x32)\n");
     assert_parse_fails("lw t0, 12\n");
+    assert_parse_fails("lw t0, (1+2)\n");
+    assert_parse_fails("lw t0, 0()\n");
+    assert_parse_fails("lw t0, ()\n");
+    // Predefined symbol redefinition
+    assert_parse_fails("TEXT_START: nop\n");
+    assert_parse_fails(".equ _stack_top, 0x1000\n");
+    // Directive name used as label
+    assert_parse_fails(".text: nop\n");
+    assert_parse_fails(".data: nop\n");
+    // Label starting with digit
+    assert_parse_fails("123: nop\n");
+    // Directive operand count / format checks
+    assert_parse_fails(".text 123\n");
+    assert_parse_fails(".data 123\n");
+    assert_parse_fails(".bss 123\n");
+    assert_parse_fails(".align\n");
+    assert_parse_fails(".align 2, 0\n");
+    assert_parse_fails(".space\n");
+    assert_parse_fails(".space 1, 2, 3\n");
+    assert_parse_fails(".globl\n");
+    assert_parse_fails(".globl 123\n");
+    assert_parse_fails(".equ A\n");
+    assert_parse_fails(".equ A, 1, 2\n");
+    assert_parse_fails(".data\n.byte\n");
+    assert_parse_fails(".data\n.half\n");
+    assert_parse_fails(".data\n.word\n");
+    assert_parse_fails(".data\n.ascii\n");
+    assert_parse_fails(".data\n.asciz\n");
     // Syntax errors
     assert_parse_fails("add x1, , x2\n");
     assert_parse_fails("add x1, x2,\n");

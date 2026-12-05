@@ -297,6 +297,19 @@ static void format_prog_error(const AsmProgram* prog, const char* input_path, ch
     }
 }
 
+static void remove_stale_output_bin(const char* input_path, const char* output_bin_path)
+{
+    if (output_bin_path == NULL || output_bin_path[0] == '\0')
+    {
+        return;
+    }
+    if (input_path != NULL && strcmp(input_path, output_bin_path) == 0)
+    {
+        return;
+    }
+    remove(output_bin_path);
+}
+
 bool rv32_assemble_file(const char* input_path, const char* output_bin_path, const char* output_lst_path, char* err_buf, size_t err_cap)
 {
     if (input_path == NULL || output_bin_path == NULL)
@@ -305,6 +318,7 @@ bool rv32_assemble_file(const char* input_path, const char* output_bin_path, con
         {
             snprintf(err_buf, err_cap, "invalid input or output path");
         }
+        remove_stale_output_bin(input_path, output_bin_path);
         return false;
     }
 
@@ -315,6 +329,7 @@ bool rv32_assemble_file(const char* input_path, const char* output_bin_path, con
     {
         format_prog_error(&prog, input_path, err_buf, err_cap);
         rv32_program_free(&prog);
+        remove_stale_output_bin(input_path, output_bin_path);
         return false;
     }
 
@@ -322,6 +337,7 @@ bool rv32_assemble_file(const char* input_path, const char* output_bin_path, con
     {
         format_prog_error(&prog, input_path, err_buf, err_cap);
         rv32_program_free(&prog);
+        remove_stale_output_bin(input_path, output_bin_path);
         return false;
     }
 
@@ -331,6 +347,7 @@ bool rv32_assemble_file(const char* input_path, const char* output_bin_path, con
     {
         format_prog_error(&prog, input_path, err_buf, err_cap);
         rv32_program_free(&prog);
+        remove_stale_output_bin(input_path, output_bin_path);
         return false;
     }
 
@@ -343,6 +360,7 @@ bool rv32_assemble_file(const char* input_path, const char* output_bin_path, con
         }
         free(bin_buf);
         rv32_program_free(&prog);
+        remove_stale_output_bin(input_path, output_bin_path);
         return false;
     }
 
@@ -358,13 +376,13 @@ bool rv32_assemble_file(const char* input_path, const char* output_bin_path, con
 
     if (!write_ok)
     {
-        remove(output_bin_path);
         if (err_buf != NULL && err_cap > 0)
         {
             snprintf(err_buf, err_cap, "failed to write output file '%s'", output_bin_path);
         }
         free(bin_buf);
         rv32_program_free(&prog);
+        remove_stale_output_bin(input_path, output_bin_path);
         return false;
     }
 
@@ -378,6 +396,7 @@ bool rv32_assemble_file(const char* input_path, const char* output_bin_path, con
             }
             free(bin_buf);
             rv32_program_free(&prog);
+            remove_stale_output_bin(input_path, output_bin_path);
             return false;
         }
     }
