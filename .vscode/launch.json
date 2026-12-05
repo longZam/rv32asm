@@ -1,0 +1,48 @@
+{
+    "inputs": [
+        {
+            "id": "prog.s",
+            "type": "command",
+            "command": "extension.commandvariable.file.pickFile",
+            "args": {
+                "include": "**/*.s",
+                "exclude": "**/build/**",
+                "display": "fileName",
+                "description": "프로그램의 입력으로 사용할 rv32im 어셈블리 파일(prog.s)을 선택하세요."
+            }
+        }
+    ],
+    "configurations": [
+        {
+            "name": "Run and Debug rv32asm",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/program",
+            "args": [
+                "${input:prog.s}",
+            ],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/build",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "preLaunchTask": "CMake: 빌드",
+            "setupCommands": [
+                {
+                    "description": "gdb에 자동 서식 지정 사용",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                },
+                {
+                    "description": "디스어셈블리 버전을 Intel(으)로 설정",
+                    "text": "-gdb-set disassembly-flavor intel",
+                    "ignoreFailures": true
+                },
+                {
+                    "text": "source ${workspaceFolder}/.vscode/rv32i_gdb.py",
+                    "ignoreFailures": true
+                }
+            ],
+        }
+    ]
+}
