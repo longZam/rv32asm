@@ -25,7 +25,7 @@ typedef enum
 
 typedef struct
 {
-    char *name;
+    char* name;
     SymbolKind kind;
     SectionKind section;
     uint32_t value;
@@ -37,7 +37,7 @@ typedef struct
 
 typedef struct
 {
-    Symbol *items;
+    Symbol* items;
     size_t count;
     size_t capacity;
 } SymbolTable;
@@ -54,10 +54,10 @@ typedef enum
 typedef struct
 {
     OperandKind kind;
-    int reg;            // OP_REG: 0..31, OP_MEM: base register 0..31
-    char *expr_text;    // OP_EXPR: expression/symbol/CSR text; OP_MEM: offset expression ("0" if omitted)
-    uint8_t *str_bytes; // OP_STRING: decoded bytes (without trailing NUL even for .asciz)
-    size_t str_len;     // OP_STRING: byte length
+    int reg;             // OP_REG: 0..31, OP_MEM: base register 0..31
+    char* expr_text;     // OP_EXPR: expression/symbol/CSR text; OP_MEM: offset expression ("0" if omitted)
+    uint8_t* str_bytes;  // OP_STRING: decoded bytes (without trailing NUL even for .asciz)
+    size_t str_len;      // OP_STRING: byte length
 } Operand;
 
 typedef enum
@@ -78,18 +78,18 @@ typedef struct
     IrKind kind;
     SectionKind section;
     int line;
-    char *source_line; // Original trimmed source text for diagnostics / optional listing
-    char *text;        // IR_LABEL: label name; IR_INSN: lowercased mnemonic; else NULL
-    Operand *ops;
+    char* source_line;  // Original trimmed source text for diagnostics / optional listing
+    char* text;         // IR_LABEL: label name; IR_INSN: lowercased mnemonic; else NULL
+    Operand* ops;
     size_t op_count;
-    uint32_t addr;   // Computed by backend layout
-    uint32_t size;   // Computed by backend layout (bytes)
-    bool la_relaxed; // True if `la rd, sym` relaxed to `addi rd, x0, addr`
+    uint32_t addr;    // Computed by backend layout
+    uint32_t size;    // Computed by backend layout (bytes)
+    bool la_relaxed;  // True if `la rd, sym` relaxed to `addi rd, x0, addr`
 } IrItem;
 
 typedef struct
 {
-    IrItem *items;
+    IrItem* items;
     size_t item_count;
     size_t item_capacity;
     SymbolTable symtab;
@@ -104,4 +104,4 @@ typedef struct
     char error_msg[RV32_ERR_BUF_SIZE];
 } AsmProgram;
 
-#endif // RV32ASM_TYPES_H
+#endif  // RV32ASM_TYPES_H
