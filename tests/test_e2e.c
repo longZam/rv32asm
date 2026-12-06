@@ -64,7 +64,7 @@ static const char* find_examples_prefix(void)
     return NULL;
 }
 
-static void verify_example(const char* prefix, int idx, bool allow_trailing_zero_word)
+static void verify_example(const char* prefix, int idx)
 {
     char src_path[512];
     char ref_path[512];
@@ -89,27 +89,17 @@ static void verify_example(const char* prefix, int idx, bool allow_trailing_zero
     remove(out_path);
     assert(got != NULL && ref != NULL);
 
-    if (allow_trailing_zero_word)
+    if (got_len != ref_len)
     {
-        assert(ref_len == 736);
-        assert(got_len == 740);
-        assert(memcmp(got, ref, ref_len) == 0);
-        assert(got[736] == 0 && got[737] == 0 && got[738] == 0 && got[739] == 0);
+        fprintf(stderr, "Example %d length mismatch: got %zu, ref %zu\n", idx, got_len, ref_len);
     }
-    else
+    assert(got_len == ref_len);
+    for (size_t i = 0; i < ref_len; ++i)
     {
-        if (got_len != ref_len)
+        if (got[i] != ref[i])
         {
-            fprintf(stderr, "Example %d length mismatch: got %zu, ref %zu\n", idx, got_len, ref_len);
-        }
-        assert(got_len == ref_len);
-        for (size_t i = 0; i < ref_len; ++i)
-        {
-            if (got[i] != ref[i])
-            {
-                fprintf(stderr, "Example %d byte mismatch at 0x%zX: got 0x%02X, ref 0x%02X\n", idx, i, got[i], ref[i]);
-                assert(got[i] == ref[i]);
-            }
+            fprintf(stderr, "Example %d byte mismatch at 0x%zX: got 0x%02X, ref 0x%02X\n", idx, i, got[i], ref[i]);
+            assert(got[i] == ref[i]);
         }
     }
 
@@ -158,10 +148,10 @@ int main(void)
     const char* prefix = find_examples_prefix();
     assert(prefix != NULL);
 
-    verify_example(prefix, 1, false);
-    verify_example(prefix, 2, true);
-    verify_example(prefix, 3, false);
-    verify_example(prefix, 4, false);
+    verify_example(prefix, 1);
+    verify_example(prefix, 2);
+    verify_example(prefix, 3);
+    verify_example(prefix, 4);
     verify_error_creates_no_bin();
 
     printf("test_e2e: ALL PASSED\n");
